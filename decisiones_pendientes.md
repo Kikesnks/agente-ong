@@ -713,6 +713,29 @@ Requiere perfil enriquecido del proyecto (ya identificado en documento de invest
 **Acción requerida:** decidir el enfoque (a/b/c) al planificar el trabajo de perfil
 enriquecido del proyecto. Sin código en esta entrada — solo apertura formal.
 
+## #36 — Consumo LLM en Streamlit Cloud triplica el de local sin causa identificada
+
+**Fecha:** 25-07-2026.
+**Estado:** abierto.
+**Prioridad:** media.
+**Origen:** prueba en vivo 24-07-2026 tras cerrar T5.
+**Descripción:** prueba comparativa 24-07-2026 con la misma búsqueda ("el salvador,
+soberanía alimentaria, cooperación internacional, hispanoamérica").
+- Local: 78 requests, 77.572 tokens, ~1 céntimo.
+- Cloud: 258 requests, 273.317 tokens, ~2 céntimos.
+Ratio 3,3x en tokens y requests para input equivalente.
+Hipótesis (no verificadas):
+- Reruns del script de Streamlit en Cloud que reejecutan la búsqueda parcial o
+  totalmente.
+- Diferencias en el volumen de resultados brutos recogidos por las fuentes de búsqueda
+  (Cloud recibió 19 convocatorias activas vs. 15 en local).
+- Alguna llamada al LLM se duplica en el pipeline en Cloud pero no en local.
+**Impacto:** coste real por búsqueda todavía es sostenible (~2 céntimos), pero si el
+factor 3x es real y sistémico, escala mal si se hacen búsquedas masivas o si terceros
+usan la app.
+**Acción requerida:** vigilar en sesiones futuras y decidir si merece investigación
+dedicada. Sin código en esta entrada — solo apertura formal.
+
 ---
 
 ## Historial de decisiones cerradas (referencia rápida)
