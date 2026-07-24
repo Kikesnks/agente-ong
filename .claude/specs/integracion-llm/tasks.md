@@ -254,7 +254,7 @@ Orden de ejecución: T5a → T5b → T5c → T5d → T5e → T5f (cada una es un
     -rn "_OLLAMA_MODEL\b" src/agente_ong/ui/jobs.py` sin resultados (confirma retirada
     del duplicado)
 
-- [ ] 5e. Verificar sincronización `st.secrets` → `os.environ` para las claves nuevas
+- [x] 5e. Verificar sincronización `st.secrets` → `os.environ` para las claves nuevas
   - Files: `src/agente_ong/ui/app.py` (verificación, sin cambio esperado),
     `tests/ui/test_app_smoke.py` (o test nuevo si conviene aislarlo)
   - `_sync_streamlit_secrets_to_env` (`app.py:71-91`) copia CUALQUIER clave presente en
