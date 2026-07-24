@@ -274,7 +274,7 @@ Orden de ejecución: T5a → T5b → T5c → T5d → T5e → T5f (cada una es un
     necesitara un cambio (contra lo esperado), documentarlo en el commit — no se prevé,
     pero no se fuerza el resultado
 
-- [ ] 5f. Documentar las variables nuevas en `.env.example`
+- [x] 5f. Documentar las variables nuevas en `.env.example`
   - Files: `.env.example`
   - Añadir, comentadas (mismo estilo que las variables opcionales ya presentes, líneas
     17-56): `LLM_PROVIDER` (con los 4 valores válidos y el default `ollama` si se
