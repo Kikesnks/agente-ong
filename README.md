@@ -31,14 +31,28 @@ La metodología utilizada es **Spec-Driven Development (SDD)** del framework LID
 - Python 3.14 + LangChain + LangGraph (orquestación de agentes)
 - SQLite (persistencia local, sin dependencias externas)
 - Streamlit (interfaz de usuario)
-- Fuentes: Tavily · Firecrawl · BDNS · TED (Tenders Electronic Daily)
+- LLM configurable multi-proveedor (Ollama local / DeepSeek / OpenAI-compatible)
+- Fuentes: Tavily · Firecrawl · BDNS
 
 **Principio rector (definido por el autor):** calidad y verificación cruzada por encima de velocidad. El sistema nunca inventa datos — todo dato es trazable a su fuente.
 
 ## Estado actual
 
-Las dos primeras specs están **completas**: módulo investigador (36/36 tareas) e interfaz
-Streamlit (33/33 tareas). **202 tests** en verde (unitarios, integración y end-to-end).
+**469 tests** en verde (unitarios, integración y end-to-end). Specs completas:
+
+- **investigador** — módulo de investigación multi-fuente (BDNS, Tavily, Firecrawl) con
+  verificación cruzada de 5 estados y persistencia SQLite.
+- **streamlit** — interfaz de usuario: gestión de proyectos, investigación asíncrona,
+  descarga de informes.
+- **investigador-v2** — refinamiento del pipeline: exclusión de TED (R15, devuelve
+  licitaciones, no subvenciones), vocabulario de convocatoria en Tavily, detalle BDNS
+  (importe/plazo), informe en dos vistas.
+- **descartados-filtro** — sección de descartados con motivo etiquetado en vez de
+  ocultar resultados sin explicación.
+- **alineacion-estrategica** — extracción automática de alineación con el Plan Director
+  2024-2027 (ODS, prioridades geográficas, enfoques transversales, sectores).
+- **integracion-llm** — filtro semántico LLM configurable (Ollama local / DeepSeek /
+  OpenAI), con fallback silencioso y healthcheck en el sidebar.
 
 ### ✅ Módulo investigador — completado y validado en producción
 
@@ -49,17 +63,6 @@ El primer módulo, `src/agente_ong/research/`, está completo:
 - **Grafo LangGraph** de 7 nodos con arista condicional
 - **Persistencia SQLite** entre sesiones (el sistema recuerda lo aprendido)
 - **Validado con datos reales**: ~54 convocatorias relevantes encontradas, con verificación cruzada funcionando en producción
-
-```python
-from agente_ong.research import Investigador, ResearchConfig, ResearchRequest
-
-with Investigador(ResearchConfig.from_env()) as inv:
-    informe = inv.run(ResearchRequest(
-        mode="calls",
-        query_terms=["cooperación internacional", "agua"],
-        search_context="convocatoria subvención ONG 2026"
-    ))
-```
 
 ### ✅ Interfaz Streamlit — completada
 
@@ -74,12 +77,28 @@ La interfaz de usuario, `src/agente_ong/ui/`, está completa y operativa:
 - Control de **profundidad de búsqueda** (rápida / normal / exhaustiva)
 - Activación/desactivación de **fuentes individuales** por investigación
 - **Descarga del informe** en Markdown, con fuente y estado de verificación por cada dato
+- **Filtro semántico LLM** (opcional, multi-proveedor): clasifica automáticamente qué
+  resultados son convocatorias abiertas reales
+- **Sección de descartados** con motivo etiquetado (filtro semántico, fallo del
+  proveedor, respuesta inesperada, documento informativo) en vez de ocultarlos sin
+  explicación
+- **Alineación estratégica automática** con el Plan Director 2024-2027 (ODS,
+  prioridades geográficas, enfoques transversales, sectores) para cada convocatoria activa
 
 ### 📋 Pendiente
 
-- Integración de LLM (Claude / OpenAI / Ollama)
 - Chat de proyecto: conversar con el LLM sobre los resultados del informe y los documentos del proyecto
 - Agente redactor de propuestas (con tono ONG auténtico, diseñado para pasar detectores de IA — decisión de producto del autor)
+
+## Limitaciones actuales
+
+- El filtro semántico no evalúa si la ONG del usuario cumple los requisitos
+  geográficos/administrativos del solicitante, solo si la convocatoria es de cooperación
+  internacional (decisión #35, abierta).
+- La lectura profunda (lector HTTP interno / Firecrawl) falla en algunos PDFs y URLs de
+  BDNS, dejando esas convocatorias solo con datos de superficie (decisión #19, abierta).
+- El consumo de LLM en Streamlit Cloud triplica sistemáticamente al de una ejecución
+  local, por causa aún no identificada (decisión #36, abierta).
 
 ## Arquitectura
 
@@ -118,11 +137,21 @@ copy .env.example .env    # Windows
 ```
 TAVILY_API_KEY=tvly-...
 FIRECRAWL_API_KEY=fc-...
+
+# Filtro semántico LLM (opcional)
+LLM_PROVIDER=ollama              # ollama | deepseek | openai | disabled
+DEEPSEEK_API_KEY=sk-...          # solo si LLM_PROVIDER=deepseek
+OPENAI_API_KEY=sk-...            # solo si LLM_PROVIDER=openai
+LLM_TEMPERATURE=0.0              # opcional, default 0.0
 ```
 
 BDNS y TED son APIs públicas — no necesitan clave. `.env.example` documenta también el
 resto de variables opcionales (límites de la investigación, vocabulario de convocatoria,
 rutas de persistencia — ver `ResearchConfig.from_env()` en `research/config.py`).
+
+Si `LLM_PROVIDER` no se define, la app intenta Ollama local por defecto. Sin
+`LLM_PROVIDER` definido, ni claves de pago, ni Ollama disponible, el filtro semántico
+queda desactivado y la app sigue funcionando con normalidad (fallback silencioso).
 
 ## Lanzar la interfaz
 
