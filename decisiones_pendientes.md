@@ -687,6 +687,32 @@ de estos falsos negativos.
 los tests afectados de `test_config.py`/`test_app_smoke.py`. Sin código en esta entrada —
 solo apertura formal.
 
+## #35 — Filtro semántico no distingue elegibilidad geográfica del solicitante
+
+**Fecha:** 25-07-2026.
+**Estado:** abierto.
+**Prioridad:** media-alta.
+**Origen:** prueba en vivo con DeepSeek 24-07-2026, feedback del usuario.
+**Descripción:** el filtro actual clasifica "SI/NO es convocatoria de cooperación
+internacional abierta", pero no evalúa si la ONG del usuario cumple los requisitos
+geográficos/administrativos de la convocatoria. Prueba en vivo 24-07-2026: para un
+proyecto en El Salvador aparecen como activas convocatorias legítimas de cooperación
+internacional cuyo ámbito de solicitante es Navarra/Albacete/otras provincias españolas
+que la ONG del usuario podría no cumplir.
+**Impacto:** el filtro reduce ruido correctamente en un eje (convocatoria vs. no
+convocatoria) pero deja ruido en otro (elegibilidad del solicitante). El usuario tiene
+que revisar manualmente cada convocatoria activa para descartar las inelegibles.
+**Solución posible (no decidida):**
+- a) Filtro semántico ampliado que reciba también el perfil de la ONG del proyecto y
+  evalúe fit ONG-convocatoria.
+- b) Extractor estructurado que saque el ámbito geográfico del solicitante y permita
+  filtrar por él en la UI.
+- c) Ambas.
+Requiere perfil enriquecido del proyecto (ya identificado en documento de investigación
+24-06-2026, sección 5).
+**Acción requerida:** decidir el enfoque (a/b/c) al planificar el trabajo de perfil
+enriquecido del proyecto. Sin código en esta entrada — solo apertura formal.
+
 ---
 
 ## Historial de decisiones cerradas (referencia rápida)
