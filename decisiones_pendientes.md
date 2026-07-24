@@ -620,6 +620,41 @@ orden de magnitud que ya existía (jobs.py nunca compartió caché con el sideba
 `src/agente_ong/ui/app.py::_cached_llm_display_status`;
 `src/agente_ong/ui/jobs.py::_run_job_inner`.
 
+## #33 — Sin aviso al usuario cuando el proveedor LLM falla masivamente (filtro semántico "silenciosamente roto")
+
+**Fecha:** 24-07-2026.
+**Estado:** abierto.
+**Prioridad:** media.
+**Origen:** prueba en vivo con DeepSeek (24-07-2026): clave de API válida pero sin
+saldo — `LLMNoResponseError` (error 402 "Insufficient Balance") en las 21+ llamadas al
+LLM de esa investigación.
+**Descripción:** `enrich_report`/`classify_report` (T8 de `integracion-llm`) ya aíslan
+cada fallo de clasificación por oportunidad (`logger.warning` + veredicto
+`no_clasificado_provider`, sin abortar el resto — R7.5), pero no distinguen "un fallo
+puntual" de "el proveedor LLM falló en el 100% (o la mayoría) de las llamadas de esta
+investigación". El usuario ve el informe con "0 convocatorias activas" y todas las
+oportunidades etiquetadas "No clasificada (fallo del proveedor LLM)" en la sección
+DESCARTADOS (`descartados-filtro`), sin ninguna señal en la UI de que se trata de un
+FALLO DE SERVICIO y no de una investigación sin resultados reales. Indistinguible, para
+el usuario, de "no hay convocatorias que encajen" — justo el escenario opuesto al real.
+**Impacto:** riesgo alto de mala interpretación cuando personas externas a Kike (amigos
+probando la app) se encuentren con este caso: concluirán "no hay convocatorias" cuando
+en realidad el filtro semántico no llegó a evaluar nada. No bloquea SPEC 3 ni otro
+trabajo en curso, pero conviene resolverlo antes de pruebas con usuarios externos.
+**Posibles vías, a decidir al ejecutar la spec correspondiente (no aquí):**
+- Extender la sección "Fuentes con problemas" (R4.4, ya existente para fuentes de
+  búsqueda) para incluir el LLM como fuente que puede fallar, con el mismo patrón de
+  visibilidad.
+- Definir un umbral de "fallo masivo" (¿% de oportunidades con
+  `no_clasificado_provider` sobre el total? ¿mismo tipo de error repetido N veces
+  seguidas?) — sin definir todavía.
+- El aviso, cuando se dispare, debe ser prominente — no un `st.sidebar.info`/`warning`
+  pequeño como el de disponibilidad de proveedor (T5d), sino algo visible en el cuerpo
+  del informe.
+**Acción requerida:** especificar en una spec futura (candidata: extensión de
+`descartados-filtro`, o nueva mini-spec) cómo detectar el fallo sistémico y cómo
+mostrarlo. Sin código en esta entrada — solo apertura formal.
+
 ---
 
 ## Historial de decisiones cerradas (referencia rápida)
