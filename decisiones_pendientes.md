@@ -655,6 +655,38 @@ trabajo en curso, pero conviene resolverlo antes de pruebas con usuarios externo
 `descartados-filtro`, o nueva mini-spec) cómo detectar el fallo sistémico y cómo
 mostrarlo. Sin código en esta entrada — solo apertura formal.
 
+## #34 — Bug de aislamiento en tests de `LLMConfig.from_env()` frente a `.env` real con datos
+
+**Fecha:** 25-07-2026.
+**Estado:** abierto.
+**Prioridad:** media.
+**Origen:** detectado 25-07-2026 al cambiar el preset de modelo de DeepSeek
+(`deepseek-chat` → `deepseek-v4-flash`, T5b). Confirmado vía `git stash`: 2 de los 4
+tests fallidos ya fallaban antes de ese cambio de preset; los otros 2 comparten la misma
+causa raíz.
+**Descripción:** los tests de `tests/llm/test_config.py` (y algunos de
+`tests/ui/test_app_smoke.py`) que usan `monkeypatch.delenv("LLM_PROVIDER", ...)` /
+`monkeypatch.delenv("DEEPSEEK_API_KEY", ...)` para partir de un entorno limpio no
+protegen frente a un `.env` local con valores reales. `LLMConfig.from_env()` llama
+internamente a `load_dotenv(env_path, override=False)`, que repone esas variables desde
+el `.env` justo después de que `monkeypatch.delenv` las haya quitado de `os.environ`
+(`override=False` solo evita pisar una variable YA presente — tras el `delenv` no lo
+está). Con un `.env` vacío o inexistente los tests pasan; con un `.env` real (caso normal
+en un ordenador de desarrollo, por ejemplo con restos de la prueba en vivo de la decisión
+[[#33]] — `LLM_PROVIDER=deepseek` + `DEEPSEEK_API_KEY=...`) fallan 4 tests.
+**Impacto:** los tests solo pasan de forma fiable en CI o en un entorno sin `.env`
+rellenado, no en local con configuración real. Riesgo de que futuros cambios se
+implementen sin `pytest -q` verde en local, o de que se oculte una regresión real detrás
+de estos falsos negativos.
+**Posibles vías, a decidir al ejecutar:**
+- Mockear `load_dotenv` (o el `Path` de `.env`) en los tests afectados para que no lea el
+  archivo real.
+- Dar a `LLMConfig.from_env()` un parámetro `env_path` opcional y que los tests le pasen
+  una ruta a un archivo temporal vacío, en vez de depender del `.env` real de la raíz.
+**Acción requerida:** decidir el enfoque (mock vs. `env_path` inyectable) y aplicarlo a
+los tests afectados de `test_config.py`/`test_app_smoke.py`. Sin código en esta entrada —
+solo apertura formal.
+
 ---
 
 ## Historial de decisiones cerradas (referencia rápida)
