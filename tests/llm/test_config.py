@@ -148,7 +148,7 @@ def test_build_provider_deepseek_with_key_returns_openai_compatible_provider() -
         result = build_provider(config)
 
     mock_provider.assert_called_once_with(
-        model="deepseek-chat",
+        model="deepseek-v4-flash",
         base_url="https://api.deepseek.com",
         api_key="sk-deepseek-test",
         temperature=0.3,

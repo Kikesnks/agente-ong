@@ -39,11 +39,13 @@ _OLLAMA_MODEL_PRESET = "qwen2.5:7b"
 
 # Presets internos de los proveedores de pago: (base_url, model). R3.5 — no
 # configurables por variable de entorno en este alcance (evita apuntar por error a un
-# endpoint no verificado). NO verificados en vivo todavía (sin DEEPSEEK_API_KEY ni
-# OPENAI_API_KEY disponibles en esta sesión): mismo principio de decisiones_pendientes.md
-# #11 — confirmar en vivo antes de confiar en estos valores en producción.
+# endpoint no verificado). deepseek verificado en vivo 24-07-2026: "deepseek-chat" es un
+# nombre de modelo obsoleto (error 400 explícito de la API); "deepseek-v4-flash" es el
+# nombre válido actual. base_url sin cambios. openai sigue sin verificar en vivo (sin
+# OPENAI_API_KEY disponible en esta sesión): mismo principio de decisiones_pendientes.md
+# #11 — confirmar en vivo antes de confiar en ese valor en producción.
 _PAID_PROVIDER_PRESETS: dict[str, tuple[str, str]] = {
-    "deepseek": ("https://api.deepseek.com", "deepseek-chat"),
+    "deepseek": ("https://api.deepseek.com", "deepseek-v4-flash"),
     "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
 }
 
