@@ -1,6 +1,6 @@
 # DECISIONES_PENDIENTES — agente-ong
 
-*Actualizado: 16-07-2026 (cierre del bloque de verificación #13/#14/#17)*
+*Actualizado: 25-07-2026 (verificación en vivo de fuentes BDNS, rama `fuentes-bdns`)*
 
 ---
 
@@ -234,21 +234,36 @@ el default `=None` en `Investigador.run()` y en `Protocol._RunsInvestigation`
 `app.py → JobManager.submit → _run_job → _run_job_inner → investigador.run`.
 B1 queda reforzada de punta a punta, sin ningún default transitorio.
 
-## #19 — HttpReaderSource falla al leer URLs de BDNS y PDFs de cooperación
+## #19 — [CERRADA 25-07-2026, para la parte BDNS] HttpReaderSource falla al leer URLs de BDNS y PDFs de cooperación
 
 **Fecha:** 09-07-2026.
-**Estado:** abierto.
-**Descripción:** en la prueba del 09-07-2026, la sección "Fuentes con problemas" del
-informe muestra 30+ URLs de subvenciones.gob.es que el lector interno no puede extraer,
-más varios PDFs de aecid.es, cooperacionespanola.es y arandadeduero.es.
+**Estado:** cerrada (causa raíz BDNS entendida y con vía oficial confirmada). Ver #43
+para el problema distinto que esta misma decisión ocultaba.
+**Descripción original:** en la prueba del 09-07-2026, la sección "Fuentes con
+problemas" del informe muestra 30+ URLs de subvenciones.gob.es que el lector interno
+no puede extraer, más varios PDFs de aecid.es, cooperacionespanola.es y
+arandadeduero.es.
 **Impacto:** las convocatorias BDNS aparecen solo con datos de superficie (título,
 importe, plazo del listado), sin poder profundizar en detalles como criterios de
 baremo, requisitos, ODS mencionados. Prioridad: media. No bloquea R25 ni al filtro
 semántico.
-**Acción requerida:** investigar en sesión aparte: (a) qué mecanismo de anti-bot o
-headers específicos usa BDNS, (b) si es un problema de encoding/parser con los PDFs,
-(c) si conviene enchufar Firecrawl como fallback más agresivamente para estos casos.
-Posible candidato a spec propia si el diagnóstico revela cambios de calado.
+**Cierre (25-07-2026):** verificación en vivo confirma la causa raíz: las fichas de
+convocatoria de BDNS son una aplicación Angular (SPA) que no sirve contenido en el
+HTML — `trafilatura` no tiene nada que extraer, correctamente. **No es un problema de
+lector, es un problema de raspar una SPA cuando existe una vía oficial estructurada.**
+Esa vía se confirmó funcionando de principio a fin: `/convocatorias?numConv=` da el
+detalle completo (finalidad, beneficiarios, presupuesto, plazo, sectores, regiones,
+`documentos[]`, `anuncios[]`), y `/convocatorias/documentos?idDocumento=` devuelve el
+PDF real de cada documento (probado, tamaño exacto al declarado). La solución no es
+mejorar el lector: es dejar de raspar y consumir la API estructurada, tal como ya
+proponía el plan de cierre de fuentes. Detalle completo en
+`Contexto_para_mi/verificacion_fuentes_bdns_2026-07-25.md`. Queda pendiente de
+**implementar** en la spec `fuentes-bdns` — esta decisión se cierra en el diagnóstico,
+no en el código.
+**Matiz que NO cierra esta decisión, va aparte:** la verificación de hoy probó también
+el campo de URL directa de la interfaz (no solo BDNS) con una fundación privada real, y
+falló por un motivo completamente distinto (WAF/Cloudflare, no SPA sin contenido). Ese
+problema es nuevo y se abre como decisión #43, no reabre esta.
 
 ## #20 — ENGRAM mem_doctor status: blocked — sin acción por ahora
 
@@ -504,6 +519,13 @@ el mismo informe origen, ya estaban identificadas aparte en
 **Acción requerida:** evaluar al especificar una futura versión del investigador si
 conviene construir adaptadores dedicados para estas fuentes o si basta con reforzar las
 queries de Tavily para captarlas mejor.
+**Actualización (25-07-2026):** corrección a la premisa sobre el Ministerio de Derechos
+Sociales — la convocatoria del 0,7 % **sí está indexada en BDNS** (numConv 905627, año
+2026), no hace falta un adaptador dedicado para encontrarla. El problema real no es de
+indexación sino de clasificación: BDNS la etiqueta con finalidad "Servicios Sociales y
+Promoción Social", no "Cooperación", así que un filtro que confíe solo en la finalidad
+la pierde. Esto se resuelve dentro de la spec `fuentes-bdns` (ver decisiones #37-#39),
+no con una fuente nueva. ACNUDH y ONU Mujeres siguen sin verificar, sin cambios.
 
 ## #29 — Mostrar los 4 campos de AlineacionEstrategica en el informe detallado descargable
 
@@ -529,7 +551,8 @@ cualquier otro ajuste de la UI de informes.
 ## #30 — Enriquecer input del extractor de alineación con detalle BDNS
 
 **Fecha:** 21-07-2026.
-**Estado:** abierto.
+**Estado:** diagnóstico confirmado en vivo (25-07-2026); implementación sigue abierta,
+ahora dentro de la spec `fuentes-bdns`.
 **Prioridad:** media-alta (bloquea la tarea 8 de `alineacion-estrategica`).
 **Origen:** diagnóstico en vivo durante la tarea 8 (calibración manual), aplazada
 por este mismo motivo.
@@ -556,6 +579,22 @@ necesitarán: sector CRS, marcadores CAD, cofinanciación mínima exigida, tope 
 indirectos, duración máxima, exigencia de ONGD calificada, exigencia de socio
 local, exigencia de línea base y evaluación externa. Referencia:
 `Contexto_para_mi/informe_redaccion_proyectos_ONGs_2026-07-22.md`.
+**Actualización (25-07-2026):** verificado en vivo que el endpoint de detalle
+funciona y da mucho más que "solo título y organismo" — trae finalidad, tipo de
+beneficiario, presupuesto, plazo, sectores, región, instrumento, y enlaces a
+documentos/bases reguladoras. Con esto solo, ya hay bastante más texto estructurado
+del que se pensaba disponible para alimentar `extraer_alineacion`. El texto libre
+largo (`anuncios[].texto`, el extracto oficial) es un extra que ayuda cuando existe,
+pero **no es fiable como fuente principal**: sobre una muestra de 10 convocatorias
+2026 variadas, solo 1 lo traía. La vía robusta para texto largo sigue siendo el PDF
+de `documentos[]`, que el proyecto hoy no sabe parsear (no hay librería de PDF
+instalada). Detalle completo en
+`Contexto_para_mi/verificacion_fuentes_bdns_2026-07-25.md`.
+**Acción requerida (actualizada):** implementar en la spec `fuentes-bdns`: (a)
+consumir el detalle de la BDNS para las candidatas seleccionadas, (b) usar
+`anuncios[].texto` cuando esté presente, (c) añadir un parser de PDF para
+`documentos[]` como fuente principal de texto largo cuando no haya anuncio. Cuando
+esto esté implementado, reabrir la tarea 8 de `alineacion-estrategica`.
 
 ## #31 — Desincronización filtro semántico ↔ heurística documento_informativo
 
@@ -736,6 +775,136 @@ usan la app.
 **Acción requerida:** vigilar en sesiones futuras y decidir si merece investigación
 dedicada. Sin código en esta entrada — solo apertura formal.
 
+## #37 — [DECIDIDA 25-07-2026] Copia local de convocatorias BDNS en vez de consulta en vivo
+
+**Fecha:** 25-07-2026.
+**Estado:** decidida, sin código todavía (implementación dentro de la spec `fuentes-bdns`).
+**Origen:** `Contexto_para_mi/plan_cierre_fuentes_2026-07-25.md` §2.1, ratificada tras
+la verificación en vivo de la API.
+**Decisión:** las convocatorias de BDNS se guardan en una copia local (SQLite, ya
+presente en el proyecto), refrescada periódicamente, en vez de consultarse en vivo en
+cada búsqueda del usuario.
+**Motivo:** con filtros y detalle, cada convocatoria pasa de una llamada a varias — 
+depender de eso en cada búsqueda del usuario significa depender de un servidor lento
+que, según indicios (incidencia reportada en datos.gob.es de bloqueo de acceso desde
+hosting), puede bloquear IPs de proveedores de nube, y el proyecto despliega en
+Streamlit Cloud. La copia local también habilita el aviso de convocatorias nuevas
+(imposible sin memoria de lo ya visto) y hace la búsqueda del usuario instantánea.
+**Coste asumido:** hay que decidir la frecuencia de refresco (#40, abierta) y mostrar
+la fecha de captura del dato al usuario (no opcional).
+
+## #38 — [DECIDIDA 25-07-2026] Refresco de la copia local en tres capas, fuera de la app
+
+**Fecha:** 25-07-2026.
+**Estado:** decidida, sin código todavía.
+**Origen:** `plan_cierre_fuentes_2026-07-25.md` §4, concretada con los conteos y
+trampas de la API confirmados hoy (`Contexto_para_mi/verificacion_fuentes_bdns_2026-07-25.md`).
+**Decisión:** el refresco de la copia local (#37) se ejecuta como proceso aparte de la
+app Streamlit (Streamlit Cloud tiene sistema de archivos efímero y no es fiable para
+tareas programadas de fondo, ver #12 y #42), en tres capas:
+1. **Búsqueda amplia:** se trae todo lo que cumpla `tiposBeneficiario=2` (personas
+   jurídicas sin actividad económica) — universo generoso, sin filtrar aún por
+   finalidad para no perder convocatorias mal etiquetadas (caso 0,7 %, ver #39/#30).
+2. **Selección de candidatas:** de esa copia amplia se seleccionan candidatas por
+   señales combinadas — `finalidad=20` **o** `regiones=521` ("TODO EL MUNDO") —
+   excluyendo `tipoConvocatoria` "concesión directa" e "instrumental" (subvención
+   nominativa sin proceso competitivo al que una ONG pueda presentarse).
+3. **Enriquecimiento de detalle:** solo para las candidatas de la capa 2 se consulta
+   `/convocatorias?numConv=` (y `documentos`/`anuncios` cuando aplique) — evita gastar
+   el presupuesto de llamadas de detalle (`bdns_max_detail_calls`) en las ~29.000
+   convocatorias del universo amplio.
+**Motivo:** separar "qué guardamos" (amplio, barato, sin criterio fino) de "qué
+enriquecemos" (caro, solo lo que puede interesar) — evita tanto perder convocatorias
+por una finalidad mal puesta en origen como gastar llamadas de detalle en ruido.
+
+## #39 — [DECIDIDA 25-07-2026] Alcance del producto limitado a subvenciones públicas
+
+**Fecha:** 25-07-2026.
+**Estado:** decidida.
+**Origen:** `plan_cierre_fuentes_2026-07-25.md` §2.2.
+**Decisión:** agente-ong es un buscador de subvenciones **públicas**. Las
+convocatorias privadas (fundaciones) no se cubren como fuente estructurada; entran
+solo por la vía manual del campo de URL de la interfaz (ver #43 para su limitación
+conocida).
+**Motivo:** estructural, no de esfuerzo — las convocatorias privadas no tienen
+obligación legal de publicidad, así que no hay formato común que estandarizar.
+Ninguna fundación española publica de forma consultable por máquina y ningún
+agregador del sector ofrece acceso programático. Más investigación no cambiaría esta
+conclusión porque el hecho decisivo es estructural.
+**No se investiga más este punto** (fundaciones privadas, fondos de la ONU nicho tipo
+ACNUDH/ONU Mujeres salvo lo ya abierto en #28, agregadores del sector).
+
+## #40 — Frecuencia de refresco de la copia local BDNS
+
+**Fecha:** 25-07-2026.
+**Estado:** abierto.
+**Prioridad:** media (bloquea cerrar del todo #37/#38, aunque no bloquea diseñar la
+spec `fuentes-bdns`).
+**Descripción:** decidido que hay copia local (#37) refrescada en tres capas (#38),
+pero no cada cuánto. Afecta directamente a la vigencia de los datos que ve el usuario
+(plazos que cierran, convocatorias nuevas) y al volumen de llamadas a la API BDNS
+(que advierte límite de 10.000 registros por consulta y puede restringir acceso ante
+uso abusivo).
+**Acción requerida:** decidir la cadencia (diaria/semanal) al escribir la spec
+`fuentes-bdns`, con criterio explícito de cuándo se considera "dato viejo" para
+avisar al usuario en la UI.
+
+## #41 — Tope numérico de `RESEARCH_FIRECRAWL_MAX_CALLS`
+
+**Fecha:** 25-07-2026.
+**Estado:** abierto.
+**Prioridad:** media (bloquea que el campo de URL funcione en producción contra
+sitios con WAF, ver #43).
+**Descripción:** ya decidido que Firecrawl se reserva para el campo de URL y nunca
+para el rastreo automático (ver `Contexto_para_mi/verificacion_fuentes_bdns_2026-07-25.md`
+§5). Lo que falta es el número: hoy `RESEARCH_FIRECRAWL_MAX_CALLS` no está definido
+(=0 por defecto), así que el fallback nunca se activa aunque haya `FIRECRAWL_API_KEY`
+en `.env`. El presupuesto se contabiliza por investigación (una ejecución del grafo),
+sin contador persistente entre ejecuciones. El coste por llamada no está documentado
+en el proyecto (solo una nota histórica cualitativa: 2 búsquedas de prueba gastaron
+el 80 % del plan gratuito).
+**Acción requerida:** fijar un valor bajo (candidato de partida: 3 a 5, sin verificar
+contra factura real) al escribir la spec, o consultar antes el panel de Firecrawl
+para saber cuánto presupuesto real hay disponible.
+
+## #42 — Persistencia de la copia local BDNS en Streamlit Cloud (sistema de archivos efímero)
+
+**Fecha:** 25-07-2026.
+**Estado:** abierto.
+**Prioridad:** alta — sin resolver esto, #37/#38 no sirven en producción.
+**Descripción:** la copia local decidida en #37 vive hoy en SQLite en disco. Streamlit
+Cloud tiene sistema de archivos efímero (se pierde en cada redeploy/reinicio del
+contenedor) — el mismo problema ya anotado tangencialmente en #12 para
+`ods_vocabulary.yaml`, pero aquí es más grave porque es la base de datos entera de
+convocatorias, no un archivo de configuración pequeño.
+**Acción requerida:** decidir, antes de implementar `fuentes-bdns`, dónde vive de
+verdad la copia local en producción — opciones a valorar: base de datos gestionada
+externa, proceso de refresco que corra fuera de Streamlit Cloud y publique un archivo
+versionado, o aceptar que Streamlit Cloud no es el lugar para persistir esto y mover
+el refresco a otra infraestructura.
+
+## #43 — Campo de URL directa de la interfaz falla contra sitios con WAF (Cloudflare u otros)
+
+**Fecha:** 25-07-2026.
+**Estado:** abierto.
+**Prioridad:** media-alta — es la única vía decidida para convocatorias privadas (#39).
+**Origen:** verificación en vivo del 25-07-2026, probado con una URL real y vigente de
+una fundación privada (Fundación "la Caixa", convocatoria de cooperación
+internacional). Distinto de #19 (que trataba el fallo de `HttpReaderSource` contra
+SPAs sin contenido server-side, ya cerrado para la parte BDNS): aquí SÍ hay contenido
+en la página, pero un WAF activo (Cloudflare, "Attention Required!") bloquea la
+petición con 403 antes de que llegue.
+**Descripción:** el campo de URL pasa por el mismo pipeline que cualquier hit de
+búsqueda (`HttpReaderSource` primario, `FirecrawlSource` como fallback). Con la
+configuración de hoy (`RESEARCH_FIRECRAWL_MAX_CALLS` sin definir, ver #41), el
+fallback nunca se intenta, así que cualquier fundación con WAF activo falla sin
+alternativa. Detalle técnico completo en
+`Contexto_para_mi/verificacion_fuentes_bdns_2026-07-25.md` §4.
+**Acción requerida:** fijar un tope de Firecrawl > 0 (#41) para que el fallback pueda
+intentarse en el campo de URL; y decidir cómo se comunica al usuario el fallo cuando,
+aun con Firecrawl, el sitio siga sin poder leerse (principio "show don't hide" del
+proyecto — no ocultar el fallo, mostrarlo con motivo).
+
 ---
 
 ## Historial de decisiones cerradas (referencia rápida)
@@ -757,3 +926,7 @@ dedicada. Sin código en esta entrada — solo apertura formal.
 | #14 | Falso positivo Canarias — filtro semántico en producción con DESCARTADOS | 16-07-2026 |
 | #17 | Limpieza vocabulario ODS de R24 — código muerto eliminado | 16-07-2026 |
 | #32 | Asimetría de caché en T5d: sidebar cachea solo mensaje, jobs.py provider fresco | 23-07-2026 |
+| #19 | Raspado de BDNS falla (SPA sin contenido) — vía oficial detalle+documentos confirmada, sustituye al raspado | 25-07-2026 |
+| #37 | Copia local de convocatorias BDNS en vez de consulta en vivo | 25-07-2026 |
+| #38 | Refresco de la copia local en tres capas, fuera de la app | 25-07-2026 |
+| #39 | Alcance del producto limitado a subvenciones públicas | 25-07-2026 |
