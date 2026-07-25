@@ -725,6 +725,14 @@ de estos falsos negativos.
 **Acción requerida:** decidir el enfoque (mock vs. `env_path` inyectable) y aplicarlo a
 los tests afectados de `test_config.py`/`test_app_smoke.py`. Sin código en esta entrada —
 solo apertura formal.
+**Actualización (25-07-2026):** este arreglo pasa a ser la **primera tarea de la spec
+`fuentes-bdns`**, antes que cualquier código nuevo de esa spec. Motivo: la spec va a
+añadir configuración nueva por entorno (`RESEARCH_FIRECRAWL_MAX_CALLS` y lo que haga
+falta para la copia local de convocatorias, ver #40-#42), y con este bug de aislamiento
+sin arreglar, cualquier test que toque `from_env()` corre el riesgo de dar falsos
+negativos o falsos positivos en local en cuanto el `.env` real tenga valores puestos —
+justo el escenario que la propia spec va a crear. Arreglarlo primero evita construir
+sobre una suite de tests que ya se sabe inestable en local.
 
 ## #35 — Filtro semántico no distingue elegibilidad geográfica del solicitante
 
